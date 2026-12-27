@@ -105,15 +105,15 @@ class XposedHook(ABC):
 
 class MethodReplacement(XposedHook):
     @abstractmethod
-    def replace_hooked_method(self, param: XC_MethodHook.MethodHookParam) -> Any:
+    def replace_hooked_method(self, param: Any) -> Any:
         pass
 
 
 class MethodHook(XposedHook):
-    def before_hooked_method(self, param: XC_MethodHook.MethodHookParam):
+    def before_hooked_method(self, param: Any):
         pass
 
-    def after_hooked_method(self, param: XC_MethodHook.MethodHookParam):
+    def after_hooked_method(self, param: Any):
         pass
 
 
@@ -1105,4 +1105,5 @@ class BasePlugin:
 
     def remove_menu_item(self, item_id):
         return self._menus.pop(item_id, None) is not None
+
 
