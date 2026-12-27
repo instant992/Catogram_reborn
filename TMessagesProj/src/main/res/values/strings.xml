@@ -12256,6 +12256,20 @@
     <string name="CatIconsHint">Open an .icons file in a chat to apply a new pack.</string>
     <string name="CatDefaultIcons">Default icons</string>
     <string name="CatInstallWarning">Install only plugins from trusted sources. The plugin will remain disabled until you enable it.</string>
+    <string name="CatOtaLoading">Downloading</string>
+    <string name="CatOtaVerify">Verifying file and signature…</string>
+    <string name="CatOtaReady">Update ready</string>
+    <string name="CatOtaFailed">Update interrupted</string>
+    <string name="CatOtaInstaller">Could not open the Android installer. Check installation permissions.</string>
+    <string name="CatOtaPermission">Allow installs from Catogram in Android settings and return to the app.</string>
+    <string name="CatOtaNotify">Enable notifications in settings</string>
+    <string name="CatOtaAllow">Allow installation</string>
+    <string name="CatOtaChannel">Catogram updates</string>
+    <string name="CatOtaCheckFail">Could not check GitHub for updates. Check your connection.</string>
+    <string name="CatOtaNetwork">Could not download the APK from GitHub. Check your connection and retry.</string>
+    <string name="CatOtaSpace">Not enough space to download the APK.</string>
+    <string name="CatOtaInvalid">File integrity, version or signature verification failed. Installation stopped.</string>
+    <string name="CatOtaSave">Could not save the APK. Check available storage.</string>
 </resources>
 
 

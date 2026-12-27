@@ -4843,6 +4843,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 updateDialogsHint();
             });
             topPanelLayout.addView(dialogsHintCell);
+            if (communityId == 0 && folderId == 0 && !isInPreviewMode())
+                CatUpdateUI.attach(this, topPanelLayout);
 
 
             if (communityId != 0) {

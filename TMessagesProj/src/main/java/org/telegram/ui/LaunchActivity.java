@@ -1606,6 +1606,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 return false;
             }
         }
+        if (intent != null && CatUpdateUI.ACTION.equals(intent.getAction())) {
+            intent.setAction(null);
+            CatUpdates.openFromNotification();
+            return true;
+        }
         Intent pluginIntent = isNew && !restore && !isVoipIntent && !isVoipAnswerIntent
                 && !SharedConfig.isWaitingForPasscodeEnter ? new Intent(intent) : null;
         if (pluginIntent != null && CatPlugins.dispatchIntent(intent, "before")) return true;
@@ -7256,6 +7261,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onResume() {
         super.onResume();
         CatPlugins.event("RESUME");
+        AndroidUtilities.runOnUIThread(CatUpdates::resume, 450);
         AndroidUtilities.runOnUIThread(() -> {
             if (isResumed && !SharedConfig.isWaitingForPasscodeEnter && UserConfig.getInstance(currentAccount).isClientActivated()) CatUpdates.check(getSafeLastFragment(), false);
         }, 5000);

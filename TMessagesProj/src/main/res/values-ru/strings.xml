@@ -353,6 +353,20 @@
     <string name="CatIconsHint">Чтобы сменить набор, откройте файл .icons в чате.</string>
     <string name="CatDefaultIcons">Стандартные иконки</string>
     <string name="CatInstallWarning">Устанавливайте плагины только из проверенных источников. После установки плагин останется выключенным, пока вы его не включите.</string>
+    <string name="CatOtaLoading">Загрузка</string>
+    <string name="CatOtaVerify">Проверяем подпись и файл…</string>
+    <string name="CatOtaReady">Обновление готово</string>
+    <string name="CatOtaFailed">Обновление прервано</string>
+    <string name="CatOtaInstaller">Не удалось открыть установщик Android. Проверьте разрешение на установку приложений.</string>
+    <string name="CatOtaPermission">Разрешите установку из Catogram в настройках Android и вернитесь в приложение.</string>
+    <string name="CatOtaNotify">Включить уведомления в настройках</string>
+    <string name="CatOtaAllow">Разрешить установку</string>
+    <string name="CatOtaChannel">Обновления Catogram</string>
+    <string name="CatOtaCheckFail">Не удалось проверить версию на GitHub. Проверьте подключение.</string>
+    <string name="CatOtaNetwork">Не удалось скачать APK с GitHub. Проверьте подключение и повторите попытку.</string>
+    <string name="CatOtaSpace">Недостаточно места для загрузки APK.</string>
+    <string name="CatOtaInvalid">Не удалось подтвердить целостность, версию или подпись APK. Установка остановлена.</string>
+    <string name="CatOtaSave">Не удалось сохранить APK. Проверьте свободное место.</string>
 </resources>
 
 
