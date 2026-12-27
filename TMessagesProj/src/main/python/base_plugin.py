@@ -34,6 +34,24 @@ import plugin_settings
 from android_utils import log
 from log_utils import Logger, _plugin_logger, _reset_plugin_logger
 from com.exteragram.messenger.plugins import PluginsController, PluginsConstants
+# Chaquopy cannot always expose Kotlin nested companion classes as Python attributes.
+# Keep the Extera SDK names available for plugins on those runtimes.
+try:
+    _Strategy = PluginsConstants.Strategy
+    _STRATEGY_MODIFY = _Strategy.MODIFY
+    _STRATEGY_CANCEL = _Strategy.CANCEL
+    _STRATEGY_DEFAULT = _Strategy.DEFAULT
+    _STRATEGY_MODIFY_FINAL = _Strategy.MODIFY_FINAL
+except (AttributeError, TypeError):
+    class _Strategy:
+        MODIFY = "MODIFY"
+        CANCEL = "CANCEL"
+        DEFAULT = "DEFAULT"
+        MODIFY_FINAL = "MODIFY_FINAL"
+    _STRATEGY_MODIFY = _Strategy.MODIFY
+    _STRATEGY_CANCEL = _Strategy.CANCEL
+    _STRATEGY_DEFAULT = _Strategy.DEFAULT
+    _STRATEGY_MODIFY_FINAL = _Strategy.MODIFY_FINAL
 from com.exteragram.messenger.plugins.hooks import HookFilter as JavaHookFilter
 from com.exteragram.messenger.plugins.xposed import PyMethodHook, PyMethodReplacement
 
@@ -51,10 +69,10 @@ class PluginMetadata:
 
 
 class HookStrategy(Enum):
-    CANCEL = PluginsConstants.Strategy.CANCEL
-    MODIFY = PluginsConstants.Strategy.MODIFY
-    DEFAULT = PluginsConstants.Strategy.DEFAULT
-    MODIFY_FINAL = PluginsConstants.Strategy.MODIFY_FINAL
+    CANCEL = _STRATEGY_CANCEL
+    MODIFY = _STRATEGY_MODIFY
+    DEFAULT = _STRATEGY_DEFAULT
+    MODIFY_FINAL = _STRATEGY_MODIFY_FINAL
 
 
 class IntentHookType(Enum):
@@ -1087,3 +1105,4 @@ class BasePlugin:
 
     def remove_menu_item(self, item_id):
         return self._menus.pop(item_id, None) is not None
+
