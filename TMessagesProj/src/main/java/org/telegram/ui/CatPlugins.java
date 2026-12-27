@@ -40,10 +40,14 @@ public final class CatPlugins {
         File plugin = new File(dir(), id + ".plugin");
         return plugin.exists() ? plugin : new File(dir(), id + ".elyx");
     }
+    private static synchronized Python python() {
+        if (!Python.isStarted()) Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
+        return Python.getInstance();
+    }
+
     private static synchronized PyObject runtime() {
         if (engine == null) {
-            if (!Python.isStarted()) Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
-            PyObject module = Python.getInstance().getModule("cat_plugins");
+            PyObject module = python().getModule("cat_plugins");
             module.callAttr("init", dir().getAbsolutePath(), prefs().getAll());
             engine = module;
         }
@@ -138,6 +142,48 @@ public final class CatPlugins {
         Collections.sort(ids);
         return ids;
     }
+    private static void report(BaseFragment p, int title, Throwable e) {
+        FileLog.e(e);
+        String detail = e.toString();
+        String message = detail.substring(0, Math.min(3500, detail.length()));
+        prefs().edit().putString("lastError", getString(title) + "\n\n" + message).apply();
+        AndroidUtilities.runOnUIThread(() -> {
+            BaseFragment current = p != null ? p : LaunchActivity.getSafeLastFragment();
+            if (current != null && !current.isPaused() && current.getParentActivity() != null &&
+                    !SharedConfig.isWaitingForPasscodeEnter && !SharedConfig.appLocked) showError(current);
+        }, 350);
+    }
+
+    private static boolean showError(BaseFragment p) {
+        String text = prefs().getString("lastError", "");
+        if (text.isEmpty()) return false;
+        AlertDialog d = new AlertDialog.Builder(p.getParentActivity()).setTitle(getString(R.string.CatPython))
+                .setMessage(text).setPositiveButton(getString(R.string.OK), null)
+                .setNegativeButton(getString(R.string.Copy), (dialog, w) -> AndroidUtilities.addToClipboard(text)).create();
+        if (p.showDialog(d) == null) return false;
+        prefs().edit().remove("lastError").apply();
+        return true;
+    }
+
+    private static void installedDialog(BaseFragment p, String id, boolean duplicate) {
+        later(p, () -> {
+            try {
+                JSONObject meta = new JSONObject(prefs().getString("meta:" + id, "{}"));
+                boolean enabled = active(id);
+                String info = meta.optString("name", id) + " " + meta.optString("version") +
+                        "\n" + meta.optString("author");
+                AlertDialog.Builder b = box(p,getString(duplicate ? R.string.CatPluginExists : R.string.CatPluginInstalled));
+                if (!enabled) {
+                    info += "\n\n" + getString(R.string.CatPythonWarning);
+                    b.setPositiveButton(getString(R.string.Enable),(d,w)->enable(id,p));
+                } else {
+                    b.setPositiveButton(getString(R.string.Settings),(d,w)->later(p,()->settings(p,id)));
+                }
+                p.showDialog(b.setMessage(info).create());
+            } catch (Exception ex) { report(p,R.string.CatPluginImportError,ex); }
+        });
+    }
+
     private static void enable(String id, BaseFragment parent) {
         worker.execute(() -> {
             if (!source(id).exists() || active(id)) return;
@@ -149,7 +195,8 @@ public final class CatPlugins {
                 AndroidUtilities.runOnUIThread(() -> prefs().edit().remove("loading:" + id).apply(), 8000);
             } catch (Throwable e) {
                 prefs().edit().remove("enabled:" + id).remove("loading:" + id).apply();
-                error(e);
+                report(parent,R.string.CatPluginStartError,e);
+                return;
             }
             if (parent != null) later(parent, () -> open(parent));
         });
@@ -182,6 +229,7 @@ public final class CatPlugins {
         })).create());
     }
     public static void open(BaseFragment p) {
+        if (showError(p)) return;
         List<String> ids = installed();
         String[] names = new String[ids.size()+3];
         names[0] = getString(R.string.CatPickPlugin);
@@ -189,7 +237,12 @@ public final class CatPlugins {
         names[2] = getString(R.string.CatPythonAbout);
         for (int i=0;i<ids.size();i++) {
             String id = ids.get(i);
-            names[i+3] = (active(id) ? "✓ " : "○ ") + id;
+            String label = id;
+            try {
+                JSONObject meta = new JSONObject(prefs().getString("meta:" + id, "{}"));
+                label = meta.optString("name",id) + " " + meta.optString("version");
+            } catch (JSONException ignored) {}
+            names[i+3] = (active(id) ? "✓ " : "○ ") + label;
         }
         list(p,getString(R.string.CatPython),names,i -> {
             if (i == 0) p.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -244,6 +297,8 @@ public final class CatPlugins {
     }
 
     private static void stage(BaseFragment p, File file, android.net.Uri uri, boolean iconPack) {
+        if (!iconPack) Toast.makeText(ApplicationLoader.applicationContext,
+                getString(R.string.CatPluginReading),Toast.LENGTH_SHORT).show();
         worker.execute(() -> {
             File tmp = null;
             try {
@@ -265,10 +320,14 @@ public final class CatPlugins {
                             getString(R.string.Apply), () -> pack.apply(staged));
                     return;
                 }
-                JSONObject meta = new JSONObject(runtime().callAttr("inspect_file", staged.getAbsolutePath()).toString());
+                JSONObject meta = new JSONObject(python().getModule("cat_inspect").callAttr("inspect_file", staged.getAbsolutePath()).toString());
                 String id = meta.getString("id");
                 if (!id.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")) throw new IOException("ID");
-                if (source(id).exists()) throw new IOException(getString(R.string.CatDuplicatePlugin));
+                if (source(id).exists()) {
+                    staged.delete();
+                    installedDialog(p,id,true);
+                    return;
+                }
                 String extension = meta.optBoolean("_archive") ? ".elyx" : ".plugin";
                 String details = meta.getString("name") + " " + meta.optString("version") + "\n"
                         + meta.optString("author") + "\n" + meta.optString("description");
@@ -278,29 +337,39 @@ public final class CatPlugins {
                     if (source(id).exists()) throw new IOException(getString(R.string.CatDuplicatePlugin));
                     if (!staged.renameTo(new File(dir(), id + extension))) throw new IOException();
                     prefs().edit().putString("meta:" + id, meta.toString()).remove("enabled:" + id).apply();
-                    later(p, () -> open(p));
+                    installedDialog(p,id,false);
                 });
             } catch (Throwable ex) {
                 if (tmp != null) tmp.delete();
-                if (iconPack) CatIconPack.invalid(); else error(ex);
+                if (iconPack) CatIconPack.invalid(); else report(p,R.string.CatPluginImportError,ex);
             }
         });
     }
 
     private interface Install { void run() throws Exception; }
     private static void confirm(BaseFragment p, File file, String title, String text, String button, Install action) {
+        confirm(p,file,title,text,button,action,0);
+    }
+    private static void confirm(BaseFragment p, File file, String title, String text, String button, Install action, int attempt) {
         AndroidUtilities.runOnUIThread(() -> {
-            if (p.getParentActivity() == null || p.isPaused()) { file.delete(); return; }
+            if (p.getParentActivity() == null || p.isPaused()) {
+                if (attempt < 12) confirm(p,file,title,text,button,action,attempt+1);
+                else { file.delete(); report(p,R.string.CatPluginImportError,new IOException(getString(R.string.CatPluginRetry))); }
+                return;
+            }
             boolean[] accepted = {false};
             AlertDialog dialog = box(p, title).setMessage(text).setPositiveButton(button, (d, w) -> {
                 accepted[0] = true;
                 worker.execute(() -> {
-                    try { action.run(); } catch (Throwable ex) { error(ex); }
+                    try { action.run(); } catch (Throwable ex) { report(p,R.string.CatPluginImportError,ex); }
                     finally { file.delete(); }
                 });
             }).create();
-            if (p.showDialog(dialog, d -> { if (!accepted[0]) file.delete(); }) == null) file.delete();
-        });
+            if (p.showDialog(dialog, d -> { if (!accepted[0]) file.delete(); }) == null) {
+                if (attempt < 12) confirm(p,file,title,text,button,action,attempt+1);
+                else { file.delete(); report(p,R.string.CatPluginImportError,new IOException(getString(R.string.CatPluginRetry))); }
+            }
+        }, attempt == 0 ? 0 : 250);
     }
     static boolean hasProfileActions(ProfileActivity profile) {
         try {

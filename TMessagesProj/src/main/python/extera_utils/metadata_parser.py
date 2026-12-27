@@ -65,7 +65,7 @@ def get_metadata(file_path):
         if os.path.getsize(file_path) > MAX_SOURCE_BYTES:
             raise ValueError("file is too large")
 
-        with open(file_path, 'r', encoding='utf-8') as f:
+        with open(file_path, 'r', encoding='utf-8-sig') as f:
             source = f.read()
 
         for statement in _metadata_statements(source):

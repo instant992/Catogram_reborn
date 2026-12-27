@@ -367,6 +367,12 @@
     <string name="CatOtaSpace">Недостаточно места для загрузки APK.</string>
     <string name="CatOtaInvalid">Не удалось подтвердить целостность, версию или подпись APK. Установка остановлена.</string>
     <string name="CatOtaSave">Не удалось сохранить APK. Проверьте свободное место.</string>
+    <string name="CatPluginImportError">Ошибка установки плагина</string>
+    <string name="CatPluginStartError">Не удалось запустить плагин</string>
+    <string name="CatPluginInstalled">Плагин установлен</string>
+    <string name="CatPluginExists">Этот плагин уже установлен.</string>
+    <string name="CatPluginReading">Читаем плагин…</string>
+    <string name="CatPluginRetry">Не удалось показать подтверждение. Откройте файл ещё раз.</string>
 </resources>
 
 

@@ -12270,6 +12270,12 @@
     <string name="CatOtaSpace">Not enough space to download the APK.</string>
     <string name="CatOtaInvalid">File integrity, version or signature verification failed. Installation stopped.</string>
     <string name="CatOtaSave">Could not save the APK. Check available storage.</string>
+    <string name="CatPluginImportError">Plugin installation failed</string>
+    <string name="CatPluginStartError">Plugin could not start</string>
+    <string name="CatPluginInstalled">Plugin installed</string>
+    <string name="CatPluginExists">This plugin is already installed.</string>
+    <string name="CatPluginReading">Reading plugin…</string>
+    <string name="CatPluginRetry">Could not display the confirmation. Open the file again.</string>
 </resources>
 
 

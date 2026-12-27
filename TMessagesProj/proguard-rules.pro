@@ -165,3 +165,8 @@
 -keep class com.android.dx.** { *; }
 -keep class org.telegram.ui.Components.Bulletin** { *; }
 -keep class org.telegram.ui.Components.MediaActionDrawable { *; }
+
+# Circle Reactions locates these camera callbacks by name through reflection.
+-keep class org.telegram.utils.recorder.round.RoundVideoGlProcessor { *; }
+-keep class org.telegram.utils.recorder.round.RoundVideoCodecRecorder { *; }
+-keep class org.telegram.utils.recorder.round.RoundVideoOverlayRenderer { *; }
