@@ -5,6 +5,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.widget.EditText;
 import android.widget.Toast;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.ScrollView;
+import android.widget.LinearLayout;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
@@ -228,7 +232,17 @@ public final class CatPlugins {
             try { choose.run(i); } catch (Throwable e) { error(e); }
         })).create());
     }
-    public static void open(BaseFragment p) {
+    private static void openCards(BaseFragment p) {
+        LinearLayout root=new LinearLayout(p.getParentActivity()); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(AndroidUtilities.dp(18),AndroidUtilities.dp(8),AndroidUtilities.dp(18),AndroidUtilities.dp(8));
+        ScrollView scroll=new ScrollView(p.getParentActivity()); scroll.addView(root);
+        Switch all=new Switch(p.getParentActivity()); all.setText(getString(R.string.CatPluginsSystem)); all.setChecked(prefs().getBoolean("system_enabled",true));
+        all.setOnCheckedChangeListener((v,on)->{prefs().edit().putBoolean("system_enabled",on).apply(); if(!on) for(String id:installed()) if(active(id)) disable(null,id,false);}); root.addView(all,new LinearLayout.LayoutParams(-1,AndroidUtilities.dp(58)));
+        TextView add=new TextView(p.getParentActivity()); add.setText("+  "+getString(R.string.CatPickPlugin)); add.setTextSize(16); add.setTextColor(Theme.getColor(Theme.key_dialogTextBlue)); add.setPadding(0,AndroidUtilities.dp(8),0,AndroidUtilities.dp(16)); add.setOnClickListener(v->p.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),PICK)); root.addView(add);
+        for(String id:installed()){try{JSONObject m=new JSONObject(prefs().getString("meta:"+id,"{}")); LinearLayout card=new LinearLayout(p.getParentActivity()); card.setOrientation(LinearLayout.VERTICAL); card.setPadding(AndroidUtilities.dp(16),AndroidUtilities.dp(12),AndroidUtilities.dp(12),AndroidUtilities.dp(12)); TextView title=new TextView(p.getParentActivity());title.setText(m.optString("name",id));title.setTextSize(20); TextView info=new TextView(p.getParentActivity());info.setText(getString(R.string.CatPluginVersion)+" "+m.optString("version","")+" · "+m.optString("author","")); TextView desc=new TextView(p.getParentActivity());desc.setText(m.optString("description",""));desc.setTextSize(15); Switch sw=new Switch(p.getParentActivity());sw.setText(getString(R.string.CatPluginEnable));sw.setChecked(active(id));sw.setOnCheckedChangeListener((v,on)->{if(on)enable(id,p);else disable(p,id,false);});card.addView(title);card.addView(info);card.addView(desc);card.addView(sw);root.addView(card,new LinearLayout.LayoutParams(-1,-2));}catch(Exception ignored){}}
+        p.showDialog(new AlertDialog.Builder(p.getParentActivity()).setTitle(getString(R.string.CatPython)).setView(scroll).setNegativeButton(getString(R.string.Close),null).create());
+    }
+    public static void open(BaseFragment p){if(showError(p))return;openCards(p);}
+    private static void openLegacy(BaseFragment p) {
         if (showError(p)) return;
         List<String> ids = installed();
         String[] names = new String[ids.size()+3];

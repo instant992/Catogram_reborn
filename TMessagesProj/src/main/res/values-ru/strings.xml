@@ -373,6 +373,9 @@
     <string name="CatPluginExists">Этот плагин уже установлен.</string>
     <string name="CatPluginReading">Читаем плагин…</string>
     <string name="CatPluginRetry">Не удалось показать подтверждение. Откройте файл ещё раз.</string>
+    <string name="CatPluginsSystem">Система плагинов</string>
+    <string name="CatPluginEnable">Включить плагин</string>
+    <string name="CatPluginVersion">Версия</string>
 </resources>
 
 

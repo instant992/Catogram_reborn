@@ -12276,6 +12276,9 @@
     <string name="CatPluginExists">This plugin is already installed.</string>
     <string name="CatPluginReading">Reading plugin…</string>
     <string name="CatPluginRetry">Could not display the confirmation. Open the file again.</string>
+    <string name="CatPluginsSystem">Plugins system</string>
+    <string name="CatPluginEnable">Enable plugin</string>
+    <string name="CatPluginVersion">Version</string>
 </resources>
 
 
