@@ -26,7 +26,7 @@ public final class CatPlugins {
     public static final int PICK = 9026;
     private static volatile PyObject engine;
     private static boolean started;
-    private static final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor();
+    static final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor();
     private static final ThreadLocal<Boolean> sending = new ThreadLocal<>();
     private static SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences("python_plugins", 0);
@@ -116,7 +116,12 @@ public final class CatPlugins {
         catch (Throwable ignored) { return false; }
     }
     public static boolean openFile(File file, MessageObject message, Activity activity, BaseFragment fragment) {
-        if (engine == null || file == null || !file.isFile()) return false;
+        if (file == null || !file.isFile()) return false;
+        if (fragment != null && installable(message)) {
+            stage(fragment, file, null, icons(attachmentName(message)));
+            return true;
+        }
+        if (engine == null) return false;
         try {
             return engine.callAttr("open_file", file, message, activity, fragment).toBoolean();
         } catch (Throwable ex) { error(ex); return false; }
@@ -210,30 +215,91 @@ public final class CatPlugins {
     }
     public static void picked(BaseFragment p, int result, Intent data) {
         if (result != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        stage(p, null, data.getData(), false);
+    }
+
+    private static String attachmentName(MessageObject m) {
+        String name = m == null || m.getDocument() == null ? null : m.getDocumentName();
+        return name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean icons(String name) {
+        return name.endsWith(".icons");
+    }
+
+    public static boolean installable(MessageObject m) {
+        String name = attachmentName(m);
+        return icons(name) || name.endsWith(".plugin") || name.endsWith(".elyx");
+    }
+
+    public static boolean openAttachment(BaseFragment p, MessageObject m) {
+        if (p == null || p.isPaused() || !installable(m)) return false;
+        String path = m.messageOwner.attachPath;
+        File file = path == null ? null : new File(path);
+        if (file == null || !file.isFile())
+            file = FileLoader.getInstance(m.currentAccount).getPathToMessage(m.messageOwner);
+        if (file == null || !file.isFile()) return false;
+        stage(p, file, null, icons(attachmentName(m)));
+        return true;
+    }
+
+    private static void stage(BaseFragment p, File file, android.net.Uri uri, boolean iconPack) {
         worker.execute(() -> {
-            File tmp = new File(dir(), "import.tmp");
+            File tmp = null;
             try {
-                try (InputStream in = ApplicationLoader.applicationContext.getContentResolver().openInputStream(data.getData());
+                tmp = File.createTempFile("install-", ".tmp", dir());
+                try (InputStream in = file != null ? new FileInputStream(file) :
+                        ApplicationLoader.applicationContext.getContentResolver().openInputStream(uri);
                      OutputStream out = new FileOutputStream(tmp)) {
                     byte[] buf = new byte[8192];
-                    int total=0,n;
-                    while ((n=in.read(buf))!=-1) {
-                        if ((total+=n)>16777216) throw new IOException("16 MiB");
-                        out.write(buf,0,n);
+                    int total = 0, n;
+                    while ((n = in.read(buf)) != -1) {
+                        if ((total += n) > 16777216) throw new IOException("16 MiB");
+                        out.write(buf, 0, n);
                     }
                 }
-                JSONObject meta = new JSONObject(runtime().callAttr("inspect_file",tmp.getAbsolutePath()).toString());
-                String id=meta.getString("id");
+                final File staged = tmp;
+                if (iconPack) {
+                    CatIconPack pack = CatIconPack.read(staged);
+                    confirm(p, staged, getString(R.string.CatIconPacks), pack.description(),
+                            getString(R.string.Apply), () -> pack.apply(staged));
+                    return;
+                }
+                JSONObject meta = new JSONObject(runtime().callAttr("inspect_file", staged.getAbsolutePath()).toString());
+                String id = meta.getString("id");
                 if (!id.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")) throw new IOException("ID");
                 if (source(id).exists()) throw new IOException(getString(R.string.CatDuplicatePlugin));
-                String extension = data.getType() != null && data.getType().toLowerCase().contains("zip") ? ".elyx" :
-                        (data.getDataString() != null && data.getDataString().toLowerCase().endsWith(".elyx") ? ".elyx" : ".plugin");
-                File destination = new File(dir(), id + extension);
-                if (!tmp.renameTo(destination)) throw new IOException();
-                prefs().edit().putString("meta:" + id, meta.toString()).remove("enabled:" + id).apply();
-            } catch (Throwable e) { error(e); }
-            finally { tmp.delete(); }
-            later(p, () -> open(p));
+                String extension = meta.optBoolean("_archive") ? ".elyx" : ".plugin";
+                String details = meta.getString("name") + " " + meta.optString("version") + "\n"
+                        + meta.optString("author") + "\n" + meta.optString("description");
+                confirm(p, staged, getString(R.string.CatPython),
+                        details.substring(0, Math.min(1200, details.length())) + "\n\n" + getString(R.string.CatInstallWarning),
+                        getString(R.string.CatInstallFile), () -> {
+                    if (source(id).exists()) throw new IOException(getString(R.string.CatDuplicatePlugin));
+                    if (!staged.renameTo(new File(dir(), id + extension))) throw new IOException();
+                    prefs().edit().putString("meta:" + id, meta.toString()).remove("enabled:" + id).apply();
+                    later(p, () -> open(p));
+                });
+            } catch (Throwable ex) {
+                if (tmp != null) tmp.delete();
+                if (iconPack) CatIconPack.invalid(); else error(ex);
+            }
+        });
+    }
+
+    private interface Install { void run() throws Exception; }
+    private static void confirm(BaseFragment p, File file, String title, String text, String button, Install action) {
+        AndroidUtilities.runOnUIThread(() -> {
+            if (p.getParentActivity() == null || p.isPaused()) { file.delete(); return; }
+            boolean[] accepted = {false};
+            AlertDialog dialog = box(p, title).setMessage(text).setPositiveButton(button, (d, w) -> {
+                accepted[0] = true;
+                worker.execute(() -> {
+                    try { action.run(); } catch (Throwable ex) { error(ex); }
+                    finally { file.delete(); }
+                });
+            }).create();
+            if (p.showDialog(dialog, d -> { if (!accepted[0]) file.delete(); }) == null) file.delete();
         });
     }
     static boolean hasProfileActions(ProfileActivity profile) {

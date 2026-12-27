@@ -792,10 +792,21 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             loadTexture(R.drawable.intro_powerful_star, 18);
             loadTexture(R.drawable.intro_private_door, 19);
             loadTexture(R.drawable.intro_private_screw, 20);
-            loadTexture(R.drawable.ic_launcher_intro, 21);
+            loadTexture(v -> {
+                int side = dp(ICON_HEIGHT_DP);
+                Bitmap logo = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(logo);
+                android.graphics.Path mask = new android.graphics.Path();
+                mask.addCircle(side / 2f, side / 2f, side / 2f, android.graphics.Path.Direction.CW);
+                canvas.clipPath(mask);
+                Drawable icon = getParentActivity().getResources().getDrawable(R.drawable.catogram_icon).mutate();
+                icon.setBounds(0, 0, side, side);
+                icon.draw(canvas);
+                return logo;
+            }, 21);
             loadTexture(v -> {
                 Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                paint.setColor(0xFFC4DEFF); // It's logo color, it should not be colored by the theme
+                paint.setColor(0xFF13091F); // It's logo color, it should not be colored by the theme
                 int size = dp(ICON_HEIGHT_DP);
                 Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
                 Canvas c = new Canvas(bm);

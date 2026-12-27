@@ -347,6 +347,12 @@
     <string name="CatUpdateError">Не удалось проверить или установить обновление</string>
     <string name="CatUpdateTitle">Обновить Catogram</string>
     <string name="CatOtaDownloading">Загружаем обновление…</string>
+    <string name="CatInstallFile">Установить</string>
+    <string name="CatIconPacks">Наборы иконок</string>
+    <string name="CatInvalidPack">Неподдерживаемый или повреждённый набор иконок</string>
+    <string name="CatIconsHint">Чтобы сменить набор, откройте файл .icons в чате.</string>
+    <string name="CatDefaultIcons">Стандартные иконки</string>
+    <string name="CatInstallWarning">Устанавливайте плагины только из проверенных источников. После установки плагин останется выключенным, пока вы его не включите.</string>
 </resources>
 
 

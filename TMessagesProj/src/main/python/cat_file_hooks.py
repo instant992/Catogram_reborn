@@ -98,7 +98,7 @@ class FilesController:
 
     @classmethod
     def dispatch(cls, file, message, activity, fragment):
-        name = message.getFileName() or ""
+        name = getattr(message, "getDocumentName", lambda: "")() or message.getFileName() or ""
         info = cls.__config.get(name.rsplit(".", 1)[-1].lower())
         if not info:
             return False

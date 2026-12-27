@@ -62,6 +62,7 @@ with tempfile.TemporaryDirectory() as tmp:
     probe = pathlib.Path(tmp)/'never.plugin'
     probe.write_text('__id__ = "never"\n__name__ = "Never"\nraise RuntimeError("only on enable")')
     assert json.loads(host.inspect_file(str(probe)))['id'] == 'never'
+    assert json.loads(host.inspect_file(str(probe)))['_archive'] is False
     try:
         host.load(str(probe),'never')
     except RuntimeError:
@@ -77,6 +78,7 @@ with tempfile.TemporaryDirectory() as tmp:
     elyxcore.assets.File = type("JavaFile", (), {})
     archive = pathlib.Path(tmp)/'demo.plugin'
     archive.write_bytes((root/'examples/CatplugDemo.elyx').read_bytes())
+    assert json.loads(host.inspect_file(str(archive)))['_archive'] is True
     host.load(str(archive),'elyx_demo')
     assert 'Catogram' in host.active['elyx_demo'].title
     assert json.loads(host.menu('PROFILE_ACTION_MENU'))
@@ -198,7 +200,7 @@ class Local(BasePlugin):
     host.dispatch_intent(intent,'before')
     host.dispatch_intent(intent,'after')
     assert calls == [('42','hello'),'after']
-    msg=SimpleNamespace(getFileName=lambda:'file.txt')
+    msg=SimpleNamespace(getDocumentName=lambda:'file.txt', getFileName=lambda:'8432001.bin')
     assert host.open_file(None,msg,None,None)
     assert calls[-1]=='file.txt'
     view=object()

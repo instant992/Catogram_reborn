@@ -5874,6 +5874,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     protected void onDetachedFromWindow() {
+        pendingInstaller = null;
         super.onDetachedFromWindow();
 
         if (observersGroup != null) {
@@ -15133,6 +15134,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
+    private MessageObject pendingInstaller;
+
     void didPressButton(boolean animated, boolean video) {
         if (delegate != null && currentMessageObject.isSensitive() && currentMessageObject.hasMediaSpoilers() && !currentMessageObject.needDrawBluredPreview() && !currentMessageObject.isMediaSpoilersRevealed) {
             delegate.didPressRevealSensitiveContent(this);
@@ -15141,6 +15144,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject != null && !currentMessageObject.isAnyKindOfSticker()) {
             currentMessageObject.putInDownloadsStore = true;
         }
+        pendingInstaller = buttonState == 0 && documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT
+                && org.telegram.ui.CatPlugins.installable(currentMessageObject) ? currentMessageObject : null;
         if (buttonState == 0 && (!drawVideoImageButton || video)) {
             if (documentAttachType == DOCUMENT_ATTACH_TYPE_AUDIO || documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC || documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND && currentMessageObject != null && currentMessageObject.isVoiceTranscriptionOpen() && currentMessageObject.mediaExists) {
                 if (miniButtonState == 0) {
@@ -15346,11 +15351,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     public void onFailedDownload(String fileName, boolean canceled) {
+        pendingInstaller = null;
         updateButtonState(true, documentAttachType == DOCUMENT_ATTACH_TYPE_AUDIO || documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC, false);
     }
 
     @Override
     public void onSuccessDownload(String fileName) {
+        MessageObject pending = pendingInstaller;
+        pendingInstaller = null;
+        if (pending != null && pending == currentMessageObject && pending.getFileName().equals(fileName)) {
+            post(() -> {
+                if (pending == currentMessageObject && isShown() && delegate != null)
+                    delegate.didPressImage(this, 0, 0, false);
+            });
+        }
         if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPkPass && !pkPassReady && currentMessageObject != null) {
             requestPkPass(currentMessageObject);
         }

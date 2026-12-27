@@ -273,6 +273,19 @@ import tw.nekomimi.nekogram.helpers.MonetHelper;
 import tw.nekomimi.nekogram.helpers.remote.UpdateHelper;
 
 public class LaunchActivity extends BasePermissionsActivity implements INavigationLayout.INavigationLayoutDelegate, NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate {
+    private CatIconPack.IconResources iconResources;
+
+    @Override
+    public android.content.res.Resources getResources() {
+        android.content.res.Resources base = super.getResources();
+        if (!CatIconPack.enabled()) return base;
+        if (iconResources == null || iconResources.base != base ||
+                !base.getConfiguration().equals(iconResources.getConfiguration())) {
+            iconResources = new CatIconPack.IconResources(base);
+        }
+        return iconResources;
+    }
+
     public final static String EXTRA_FORCE_NOT_INTERNAL_APPS = "force_not_internal_apps";
     public final static String EXTRA_VOIP_ANSWER_TOKEN = "voip_answer_token";
     // only our own call notifications know it, so other apps can't answer calls via the exported activity
@@ -411,6 +424,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        CatIconPack.restore();
         isActive = true;
         activeInstanceCount++;
         if (BuildVars.DEBUG_VERSION) {

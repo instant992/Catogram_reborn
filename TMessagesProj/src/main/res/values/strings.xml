@@ -12250,6 +12250,12 @@
     <string name="CatUpdateError">Could not check or install the update</string>
     <string name="CatUpdateTitle">Update Catogram</string>
     <string name="CatOtaDownloading">Downloading update…</string>
+    <string name="CatInstallFile">Install</string>
+    <string name="CatIconPacks">Icon packs</string>
+    <string name="CatInvalidPack">Unsupported or damaged icon pack</string>
+    <string name="CatIconsHint">Open an .icons file in a chat to apply a new pack.</string>
+    <string name="CatDefaultIcons">Default icons</string>
+    <string name="CatInstallWarning">Install only plugins from trusted sources. The plugin will remain disabled until you enable it.</string>
 </resources>
 
 

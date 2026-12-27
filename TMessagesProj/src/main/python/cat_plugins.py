@@ -33,6 +33,7 @@ def inspect_file(path):
     if not archive:
         with open(path, encoding='utf8') as f:
             compile(f.read(), path, 'exec')
+    meta["_archive"] = archive
     return json.dumps(meta, ensure_ascii=False)
 
 def unload(pid):

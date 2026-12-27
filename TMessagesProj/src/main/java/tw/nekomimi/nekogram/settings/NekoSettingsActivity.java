@@ -50,6 +50,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     private final int chatRow = rowId++;
     private final int catToolsRow = rowId++;
     private final int otaRow = rowId++;
+    private final int iconsRow = rowId++;
     private final int pythonRow = rowId++;
     private final int passcodeRow = rowId++;
     private final int experimentRow = rowId++;
@@ -158,6 +159,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         items.add(UItem.asButton(appearanceRow, R.drawable.msg_theme, LocaleController.getString(R.string.ChangeChannelNameColor2)).slug("appearance"));
         items.add(UItem.asButton(chatRow, R.drawable.msg_discussion, LocaleController.getString(R.string.Chat)).slug("chat"));
         items.add(UItem.asButton(catToolsRow, R.drawable.msg_edit, LocaleController.getString(R.string.CatTools)).slug("catTools"));
+        items.add(UItem.asButton(iconsRow, R.drawable.msg_sticker, LocaleController.getString(R.string.CatIconPacks)).slug("icons"));
         items.add(UItem.asButton(pythonRow, R.drawable.msg_settings, LocaleController.getString(R.string.CatPython)).slug("plugins"));
         items.add(UItem.asButton(otaRow, R.drawable.msg_retry, LocaleController.getString(R.string.CatCheckUpdates)).slug("ota"));
         if (!PasscodeHelper.isSettingsHidden()) {
@@ -182,7 +184,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             return;
         }
         var id = item.id;
-        if (id == otaRow) {
+        if (id == iconsRow) {
+            org.telegram.ui.CatIconPack.settings(this);
+        } else if (id == otaRow) {
             org.telegram.ui.CatUpdates.check(this, true);
         } else if (id == pythonRow) {
             org.telegram.ui.CatPlugins.open(this);
