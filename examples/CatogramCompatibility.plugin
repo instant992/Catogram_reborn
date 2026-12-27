@@ -1,0 +1,40 @@
+from base_plugin import BasePlugin, IntentHookType
+from intents import IntentsManager
+from file_utils import FilesController
+from ui.settings import SimpleSettingFactory, Switch
+from ui.bulletin import BulletinHelper
+from android.widget import TextView
+
+__id__ = "catogram_compat"
+__name__ = "Проверка совместимости"
+__author__ = "Catogram"
+__version__ = "1.0"
+__description__ = "Локальная проверка виджета, ссылки и файла .catcheck. Не читает содержимое файлов и ничего не отправляет."
+
+class Compatibility(BasePlugin):
+    def on_plugin_load(self):
+        self.add_intent_hook(IntentsManager.HandlerInfo(
+            callback=self.link, scheme="tg", host="catogramcheck", path="/test",
+            required_path_args_names=["demo"]), IntentHookType.BEFORE)
+        self.add_file_hook(FilesController.FileInfo(ext="catcheck", on_click=self.document))
+
+    def link(self, demo):
+        if demo == "1":
+            BulletinHelper.show_info("Ссылка обработана")
+            return True
+        return False
+
+    def document(self, args):
+        BulletinHelper.show_info("Открыт тестовый документ")
+
+    def create_settings(self):
+        factory = SimpleSettingFactory(
+            lambda context, *args: TextView(context),
+            self.bind_preview)
+        return [Switch("mark", "Показывать галочку", True),
+                factory(link_alias="Предпросмотр виджета")]
+
+    def bind_preview(self, view, *args):
+        view.setText(("✓ " if self.get_setting("mark", True) else "") + "Виджет работает")
+        view.setTextSize(18.0)
+        view.setPadding(40, 32, 40, 32)

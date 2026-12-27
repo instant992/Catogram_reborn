@@ -1,0 +1,22 @@
+from base_plugin import BasePlugin, MenuItemData, MenuItemType
+from ui.settings import Switch
+from ui.bulletin import BulletinHelper
+
+__id__ = "catogram_demo"
+__name__ = "Проверка Python"
+__author__ = "Catogram"
+__version__ = "1.0"
+__description__ = "Показывает уведомление при выборе действия. Ничего не отправляет."
+
+class Demo(BasePlugin):
+    def on_plugin_load(self):
+        for kind in (MenuItemType.MAIN_MENU, MenuItemType.CHAT_ACTION_MENU, MenuItemType.MESSAGE_CONTEXT_MENU):
+            self.add_menu_item(MenuItemData(kind, "Проверить Python", self.check))
+
+    def create_settings(self):
+        return [Switch("emoji", "Показывать галочку", True)]
+
+    def check(self, context):
+        prefix = "✓ " if self.get_setting("emoji", True) else ""
+        BulletinHelper.show_info(prefix + "Python работает в Catogram")
+

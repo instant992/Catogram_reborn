@@ -1,0 +1,9 @@
+sdk.dir=/path/to/android-sdk
+apiId=0
+apiHash=
+mapsApiKey=
+foxServersKey=
+# storeFile=/path/to/your-keystore
+# storePassword=
+# keyAlias=
+# keyPassword=
